@@ -4,8 +4,6 @@ A minimal, offline workout tracker built specifically for the **BlackBerry Q5** 
 
 Designed with a sleek **terminal monospace aesthetic** matching [WhatsBB](https://github.com/warumpas-ops/whatsbb), tailored for the 720×720 square screen and physical QWERTY keyboard.
 
-![GymBB Icon](icon_master.png)
-
 ---
 
 ## Features
