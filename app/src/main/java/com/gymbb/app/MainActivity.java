@@ -124,6 +124,7 @@ public class MainActivity extends Activity {
                                 db.close();
                             } catch (Exception ignored) {}
                             db = new DatabaseHelper(MainActivity.this);
+                            db.ensureDefaultsSeeded();
                             loadTodayInfo();
                         } else {
                             Toast.makeText(MainActivity.this, "restore failed: no backup found at /sdcard/GymBB", Toast.LENGTH_SHORT).show();
