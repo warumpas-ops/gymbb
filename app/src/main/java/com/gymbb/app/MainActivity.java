@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -83,17 +84,20 @@ public class MainActivity extends Activity {
     private void showSystemMenu() {
         String backupInfo = BackupHelper.getBackupInfo();
         String[] options = new String[]{
+                "sync to PC (wifi / internet)",
                 "save backup now (/sdcard/GymBB)",
                 "restore data from backup (" + backupInfo + ")",
                 "cancel"
         };
 
         new AlertDialog.Builder(this)
-                .setTitle("gymbb data & backup")
+                .setTitle("gymbb data & sync")
                 .setItems(options, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         if (which == 0) {
+                            showSyncDialog();
+                        } else if (which == 1) {
                             boolean ok = BackupHelper.exportDatabase(MainActivity.this);
                             if (ok) {
                                 String info = BackupHelper.getBackupInfo();
@@ -101,11 +105,43 @@ public class MainActivity extends Activity {
                             } else {
                                 Toast.makeText(MainActivity.this, "backup failed: storage permission error", Toast.LENGTH_SHORT).show();
                             }
-                        } else if (which == 1) {
+                        } else if (which == 2) {
                             confirmRestore();
                         }
                     }
                 })
+                .show();
+    }
+
+    private void showSyncDialog() {
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(SyncHelper.getSavedServer(this));
+        input.setHint("e.g. 192.168.1.100:8766 or https://...");
+        new AlertDialog.Builder(this)
+                .setTitle("sync to gymbb pc")
+                .setMessage("enter your PC address shown in GymBB PC (or internet tunnel URL):")
+                .setView(input)
+                .setPositiveButton("sync now", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String addr = input.getText().toString().trim();
+                        if (addr.isEmpty()) return;
+                        Toast.makeText(MainActivity.this, "syncing to " + addr + "...", Toast.LENGTH_SHORT).show();
+                        SyncHelper.syncToServer(MainActivity.this, addr, new SyncHelper.SyncCallback() {
+                            @Override
+                            public void onSuccess(int sessions, int exercises) {
+                                Toast.makeText(MainActivity.this, "✓ synced to PC (" + sessions + " sessions, " + exercises + " exercises)", Toast.LENGTH_LONG).show();
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                Toast.makeText(MainActivity.this, "sync failed: " + message, Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }
+                })
+                .setNegativeButton("cancel", null)
                 .show();
     }
 
