@@ -178,6 +178,87 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase();
         seedExercises(db);
         deduplicateExercises(db);
+        seedWorkoutGroups(db);
+    }
+
+    private void seedWorkoutGroups(SQLiteDatabase db) {
+        seedGroupIfMissing(db, "Day A", new Object[][]{
+                {"Leg Press", "legs", "Push through your heels. Squeeze glutes at the top.", 3, 12},
+                {"Cable Pull-Through", "legs", "Hinge at hips, drive forward by squeezing glutes. Back stays flat.", 3, 15},
+                {"Lat Pulldown", "back", "Pull shoulder blades down and back before the bar moves.", 3, 12},
+                {"Incline Machine Press", "chest", "Head stays on the pad the whole set.", 3, 10},
+                {"Plank", "core", "30s hold. No sagging hips, squeeze glutes throughout.", 3, 30}
+        });
+
+        seedGroupIfMissing(db, "Day B", new Object[][]{
+                {"Smith Machine Hip Thrust", "legs", "Drive hips up, squeeze hard at top, hold 1s.", 3, 12},
+                {"Dumbbell Romanian Deadlift", "legs", "Light weight. Push hips back, back stays flat, stretch glutes.", 3, 12},
+                {"Single Arm Cable Row", "back", "Core brace before every rep. No excessive rotation.", 3, 12},
+                {"Cable Face Pull", "shoulders", "Pull to forehead with elbows high.", 3, 15},
+                {"Dead Bug", "core", "8/side. Lower back pressed into floor the whole time.", 3, 8}
+        });
+
+        seedGroupIfMissing(db, "Day C", new Object[][]{
+                {"Leg Press", "legs", "Push through your heels. Squeeze glutes at the top.", 3, 12},
+                {"Chest Fly Machine", "chest", "Retract shoulder blades before sitting and hold throughout.", 3, 12},
+                {"Wide Grip Cable Row", "back", "Sit tall, brace core, elbows drive back.", 3, 12},
+                {"Hammer Curl", "biceps", "Shoulders back, no swinging. 2s on the way down.", 3, 12},
+                {"Tricep Pushdown (Cable)", "triceps", "Elbows pinned to sides. Full extension at bottom.", 3, 12}
+        });
+    }
+
+    private void seedGroupIfMissing(SQLiteDatabase db, String groupName, Object[][] items) {
+        Cursor c = db.query(TABLE_PLANS, new String[]{"id"}, "LOWER(name)=? AND is_group=1",
+                new String[]{groupName.trim().toLowerCase()}, null, null, null);
+        boolean exists = c.moveToFirst();
+        long groupId = exists ? c.getLong(0) : -1;
+        c.close();
+        if (exists) return;
+
+        ContentValues planCv = new ContentValues();
+        planCv.put("name", groupName);
+        planCv.put("days", "");
+        planCv.put("is_group", 1);
+        groupId = db.insert(TABLE_PLANS, null, planCv);
+        if (groupId < 0) return;
+
+        for (int i = 0; i < items.length; i++) {
+            String exName = (String) items[i][0];
+            String muscle = (String) items[i][1];
+            String notes = (String) items[i][2];
+            int sets = (Integer) items[i][3];
+            int reps = (Integer) items[i][4];
+
+            long exId = getOrCreateExerciseDb(db, exName, muscle, notes);
+            ContentValues peCv = new ContentValues();
+            peCv.put("plan_id", groupId);
+            peCv.put("exercise_id", exId);
+            peCv.put("sets", sets);
+            peCv.put("reps", reps);
+            peCv.put("weight", 0.0);
+            peCv.put("rest_seconds", 60);
+            peCv.put("sort_order", i);
+            peCv.put("is_stretch", 0);
+            db.insert(TABLE_PLAN_EXERCISES, null, peCv);
+        }
+    }
+
+    private long getOrCreateExerciseDb(SQLiteDatabase db, String name, String muscle, String notes) {
+        Cursor c = db.query(TABLE_EXERCISES, new String[]{"id"}, "LOWER(name)=?",
+                new String[]{name.trim().toLowerCase()}, null, null, null);
+        if (c.moveToFirst()) {
+            long id = c.getLong(0);
+            c.close();
+            return id;
+        }
+        c.close();
+
+        ContentValues cv = new ContentValues();
+        cv.put("name", name.trim());
+        cv.put("muscle_group", muscle);
+        cv.put("notes", notes);
+        cv.put("is_stretch", 0);
+        return db.insert(TABLE_EXERCISES, null, cv);
     }
 
     @Override
